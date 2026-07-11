@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../models/app_user.dart';
 import '../../models/measurement.dart';
 import '../../services/pdf_service.dart';
 import '../../viewmodels/auth_viewmodel.dart';
@@ -39,105 +42,11 @@ class ResultScreen extends StatelessWidget {
         .share(ShareParams(text: measurement.toShareText()));
   }
 
-  /// Dialogue de recherche d'un tailleur (par nom ou téléphone).
   Future<void> _sendToTailor(BuildContext context) async {
-    final auth = context.read<AuthViewModel>();
-    final vm = context.read<MeasurementViewModel>();
-
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) {
-        String query = '';
-        return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            final results = auth.searchTailors(query);
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 20,
-                bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Envoyer à un tailleur',
-                      style: Theme.of(ctx)
-                          .textTheme
-                          .titleLarge
-                          ?.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  TextField(
-                    autofocus: true,
-                    decoration: const InputDecoration(
-                      hintText: 'Rechercher par nom ou téléphone…',
-                      prefixIcon: Icon(Icons.search),
-                    ),
-                    onChanged: (v) => setSheetState(() => query = v),
-                  ),
-                  const SizedBox(height: 12),
-                  if (results.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: Text('Aucun tailleur trouvé')),
-                    )
-                  else
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 300),
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        itemCount: results.length,
-                        itemBuilder: (_, i) {
-                          final tailor = results[i];
-                          final alreadySent =
-                              measurement.sharedWith.contains(tailor.id);
-                          return ListTile(
-                            leading: const CircleAvatar(
-                                child: Icon(Icons.content_cut)),
-                            title: Row(
-                              children: [
-                                Flexible(child: Text(tailor.fullName)),
-                                if (tailor.isVerifiedTailor) ...[
-                                  const SizedBox(width: 4),
-                                  Icon(Icons.verified,
-                                      size: 16,
-                                      color:
-                                          Theme.of(ctx).colorScheme.primary),
-                                ],
-                              ],
-                            ),
-                            subtitle: Text(tailor.phone),
-                            trailing: alreadySent
-                                ? const Icon(Icons.check_circle,
-                                    color: Colors.green)
-                                : const Icon(Icons.send_outlined),
-                            onTap: alreadySent
-                                ? null
-                                : () async {
-                                    await vm.sendToTailor(
-                                        measurement, tailor.id);
-                                    if (ctx.mounted) {
-                                      Navigator.pop(ctx);
-                                      ScaffoldMessenger.of(context)
-                                          .showSnackBar(SnackBar(
-                                        content: Text(
-                                            'Mesures envoyées à ${tailor.fullName}'),
-                                        backgroundColor: Colors.green,
-                                      ));
-                                    }
-                                  },
-                          );
-                        },
-                      ),
-                    ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      builder: (ctx) => _TailorSearchSheet(measurement: measurement),
     );
   }
 
@@ -246,6 +155,180 @@ class ResultScreen extends StatelessWidget {
             label: const Text('Envoyer à un tailleur'),
             onPressed: () => _sendToTailor(context),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Feuille de recherche de tailleur avec suggestions en temps réel
+/// (debounce) au fur et à mesure de la saisie du numéro ou du nom.
+class _TailorSearchSheet extends StatefulWidget {
+  final Measurement measurement;
+
+  const _TailorSearchSheet({required this.measurement});
+
+  @override
+  State<_TailorSearchSheet> createState() => _TailorSearchSheetState();
+}
+
+class _TailorSearchSheetState extends State<_TailorSearchSheet> {
+  final _queryCtrl = TextEditingController();
+  Timer? _debounce;
+  List<AppUser> _results = [];
+  bool _loading = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _queryCtrl.dispose();
+    super.dispose();
+  }
+
+  void _onQueryChanged(String query) {
+    _debounce?.cancel();
+    if (query.trim().isEmpty) {
+      setState(() {
+        _results = [];
+        _loading = false;
+        _error = null;
+      });
+      return;
+    }
+    setState(() => _loading = true);
+    // Attend une courte pause dans la saisie avant d'interroger le
+    // serveur, pour ne pas lancer une requête a chaque caractere tape.
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      final auth = context.read<AuthViewModel>();
+      try {
+        final results = await auth.searchTailors(query);
+        if (!mounted) return;
+        setState(() {
+          _results = results;
+          _loading = false;
+        });
+      } catch (e) {
+        if (!mounted) return;
+        setState(() {
+          _error = '$e';
+          _loading = false;
+        });
+      }
+    });
+  }
+
+  Future<void> _send(AppUser tailor) async {
+    final vm = context.read<MeasurementViewModel>();
+    try {
+      await vm.sendToTailor(widget.measurement, tailor.id);
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text('Mesures envoyées à ${tailor.fullName}'),
+        backgroundColor: Colors.green,
+      ));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('$e')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 20,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Envoyer à un tailleur',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _queryCtrl,
+            autofocus: true,
+            // Chiffres, espaces et lettres : la recherche accepte un nom
+            // ou un numero, mais on borne la longueur pour eviter une
+            // saisie incontrolee (un numero fait au plus 9 chiffres).
+            inputFormatters: [LengthLimitingTextInputFormatter(40)],
+            decoration: InputDecoration(
+              hintText: 'Rechercher par nom ou numéro…',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _loading
+                  ? const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2)),
+                    )
+                  : null,
+            ),
+            onChanged: _onQueryChanged,
+          ),
+          const SizedBox(height: 12),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                  child: Text(_error!, style: TextStyle(color: scheme.error))),
+            )
+          else if (_queryCtrl.text.trim().isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: Text('Tapez un nom ou un numéro pour rechercher',
+                    style: TextStyle(color: scheme.onSurfaceVariant)),
+              ),
+            )
+          else if (!_loading && _results.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: Text('Aucun tailleur trouvé')),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 300),
+              child: ListView.builder(
+                shrinkWrap: true,
+                itemCount: _results.length,
+                itemBuilder: (_, i) {
+                  final tailor = _results[i];
+                  final alreadySent =
+                      widget.measurement.sharedWith.contains(tailor.id);
+                  return ListTile(
+                    leading:
+                        const CircleAvatar(child: Icon(Icons.content_cut)),
+                    title: Row(
+                      children: [
+                        Flexible(child: Text(tailor.fullName)),
+                        if (tailor.isVerifiedTailor) ...[
+                          const SizedBox(width: 4),
+                          Icon(Icons.verified,
+                              size: 16, color: scheme.primary),
+                        ],
+                      ],
+                    ),
+                    subtitle: Text(tailor.phone),
+                    trailing: alreadySent
+                        ? const Icon(Icons.check_circle, color: Colors.green)
+                        : const Icon(Icons.send_outlined),
+                    onTap: alreadySent ? null : () => _send(tailor),
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );

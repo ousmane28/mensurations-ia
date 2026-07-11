@@ -7,8 +7,26 @@ import '../viewmodels/measurement_viewmodel.dart';
 import 'auth/login_screen.dart';
 
 /// Espace profil : informations du compte et deconnexion.
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  late Future<int> _measureCountFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    final auth = context.read<AuthViewModel>();
+    final vm = context.read<MeasurementViewModel>();
+    final user = auth.currentUser!;
+    _measureCountFuture = user.role == UserRole.tailleur
+        ? vm.forTailor(user.id).then((l) => l.length)
+        : vm.forClient(user.id).then((l) => l.length);
+  }
 
   String _roleLabel(String role) {
     switch (role) {
@@ -24,13 +42,8 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
-    final vm = context.watch<MeasurementViewModel>();
     final user = auth.currentUser!;
     final scheme = Theme.of(context).colorScheme;
-
-    final measureCount = user.role == UserRole.tailleur
-        ? vm.forTailor(user.id).length
-        : vm.forClient(user.id).length;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mon profil')),
@@ -98,7 +111,11 @@ class ProfileScreen extends StatelessWidget {
                   title: Text(user.role == UserRole.tailleur
                       ? 'Mesures recues'
                       : 'Mes mesures'),
-                  subtitle: Text('$measureCount'),
+                  subtitle: FutureBuilder<int>(
+                    future: _measureCountFuture,
+                    builder: (context, snapshot) =>
+                        Text('${snapshot.data ?? '…'}'),
+                  ),
                 ),
               ],
             ),

@@ -8,15 +8,32 @@ import '../../viewmodels/measurement_viewmodel.dart';
 import '../profile_screen.dart';
 
 /// Dashboard tailleur : mesures reçues des clients.
-class TailorDashboard extends StatelessWidget {
+class TailorDashboard extends StatefulWidget {
   const TailorDashboard({super.key});
+
+  @override
+  State<TailorDashboard> createState() => _TailorDashboardState();
+}
+
+class _TailorDashboardState extends State<TailorDashboard> {
+  late Future<List<Measurement>> _receivedFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadReceived();
+  }
+
+  void _loadReceived() {
+    final auth = context.read<AuthViewModel>();
+    final vm = context.read<MeasurementViewModel>();
+    _receivedFuture = vm.forTailor(auth.currentUser!.id);
+  }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthViewModel>();
-    final vm = context.watch<MeasurementViewModel>();
     final user = auth.currentUser!;
-    final received = vm.forTailor(user.id);
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -24,29 +41,59 @@ class TailorDashboard extends StatelessWidget {
         title: Text('Atelier de ${user.firstName}'),
         actions: const [ProfileButton()],
       ),
-      body: received.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
+      body: RefreshIndicator(
+        onRefresh: () async {
+          setState(_loadReceived);
+          await _receivedFuture;
+        },
+        child: FutureBuilder<List<Measurement>>(
+          future: _receivedFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return ListView(
                 children: [
-                  Icon(Icons.inbox_outlined,
-                      size: 72, color: scheme.outlineVariant),
-                  const SizedBox(height: 16),
-                  const Text('Aucune mesure reçue',
-                      style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 40),
-                    child: Text(
-                      'Les mesures que vos clients vous envoient apparaîtront ici.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: scheme.onSurfaceVariant),
+                    padding: const EdgeInsets.all(40),
+                    child: Center(
+                        child: Text('${snapshot.error}',
+                            style: TextStyle(color: scheme.error))),
+                  ),
+                ],
+              );
+            }
+            final received = snapshot.data ?? [];
+            if (received.isEmpty) {
+              return ListView(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 80),
+                    child: Column(
+                      children: [
+                        Icon(Icons.inbox_outlined,
+                            size: 72, color: scheme.outlineVariant),
+                        const SizedBox(height: 16),
+                        const Text('Aucune mesure reçue',
+                            style: TextStyle(fontWeight: FontWeight.bold)),
+                        const SizedBox(height: 8),
+                        Padding(
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 40),
+                          child: Text(
+                            'Les mesures que vos clients vous envoient apparaîtront ici.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: scheme.onSurfaceVariant),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
-              ),
-            )
-          : ListView.builder(
+              );
+            }
+            return ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: received.length,
               itemBuilder: (_, i) {
@@ -69,7 +116,10 @@ class TailorDashboard extends StatelessWidget {
                   ),
                 );
               },
-            ),
+            );
+          },
+        ),
+      ),
     );
   }
 

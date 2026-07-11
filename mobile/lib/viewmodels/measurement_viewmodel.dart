@@ -4,72 +4,61 @@ import '../models/app_user.dart';
 import '../models/measurement.dart';
 import '../services/ai_engine.dart';
 import '../services/api_service.dart';
-import '../services/local_db.dart';
+import '../services/backend_service.dart';
 
 /// ViewModel des mensurations (analyse, historique, partage tailleur).
+/// Les mesures vivent côté backend (PostgreSQL partagé) : un client et
+/// un tailleur sur deux appareils différents se retrouvent réellement.
 class MeasurementViewModel extends ChangeNotifier {
-  final LocalDb _db = LocalDb.instance;
+  /// Mesures d'un client (plus recent en premier, deja trie par l'API).
+  Future<List<Measurement>> forClient(String clientId) =>
+      BackendService.measurementsForClient(clientId);
 
-  /// Mesures d'un client (plus recent en premier).
-  List<Measurement> forClient(String clientId) =>
-      _db.measurements.where((m) => m.clientId == clientId).toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+  /// Mesures recues par un tailleur (deja triees par l'API).
+  Future<List<Measurement>> forTailor(String tailorId) =>
+      BackendService.measurementsForTailor(tailorId);
 
-  /// Mesures recues par un tailleur.
-  List<Measurement> forTailor(String tailorId) =>
-      _db.measurements.where((m) => m.sharedWith.contains(tailorId)).toList()
-        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-
-  /// Lance l'analyse reelle via le backend (MediaPipe + core/) et
-  /// enregistre le resultat. [demoMode] utilise le moteur local
+  /// Lance l'analyse reelle via le backend (MediaPipe + core/), qui
+  /// persiste directement la mesure. [demoMode] utilise le moteur local
   /// (uniquement sur choix explicite de l'utilisateur si le serveur
-  /// est indisponible).
+  /// est indisponible) — non persiste dans ce cas.
   Future<Measurement> analyze({
     required AppUser client,
     required double heightCm,
-    required String facePhotoPath,
-    required String profilePhotoPath,
+    required Uint8List facePhotoBytes,
+    required Uint8List profilePhotoBytes,
     bool demoMode = false,
   }) async {
     // Duree minimale pour laisser l'ecran d'analyse derouler ses etapes.
     final minimumDisplay = Future.delayed(const Duration(milliseconds: 4200));
 
-    final Map<String, double> values;
+    final Measurement measurement;
     if (demoMode) {
-      values = AiEngine.generateDemo(heightCm);
-    } else {
-      values = await ApiService.analyze(
-        facePhotoPath: facePhotoPath,
-        profilePhotoPath: profilePhotoPath,
-        heightCm: heightCm,
+      measurement = Measurement(
+        id: DateTime.now().millisecondsSinceEpoch.toString(),
+        clientId: client.id,
         clientName: client.fullName,
+        clientPhone: client.phone,
+        heightCm: heightCm,
+        values: AiEngine.generateDemo(heightCm),
+        createdAt: DateTime.now(),
+      );
+    } else {
+      measurement = await ApiService.analyze(
+        facePhotoBytes: facePhotoBytes,
+        profilePhotoBytes: profilePhotoBytes,
+        heightCm: heightCm,
+        client: client,
       );
     }
     await minimumDisplay;
-
-    final measurement = Measurement(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      clientId: client.id,
-      clientName: client.fullName,
-      clientPhone: client.phone,
-      heightCm: heightCm,
-      values: values,
-      createdAt: DateTime.now(),
-      facePhotoPath: facePhotoPath,
-      profilePhotoPath: profilePhotoPath,
-    );
-    _db.measurements.add(measurement);
-    await _db.saveMeasurements();
     notifyListeners();
     return measurement;
   }
 
   /// Envoie une mesure a un tailleur.
   Future<void> sendToTailor(Measurement m, String tailorId) async {
-    if (!m.sharedWith.contains(tailorId)) {
-      m.sharedWith.add(tailorId);
-      await _db.saveMeasurements();
-      notifyListeners();
-    }
+    await BackendService.shareMeasurement(m.id, tailorId);
+    notifyListeners();
   }
 }

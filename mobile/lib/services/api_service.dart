@@ -1,6 +1,10 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+
+import '../models/app_user.dart';
+import '../models/measurement.dart';
 
 /// Erreur metier renvoyee par l'API (message affichable a l'utilisateur).
 class ApiException implements Exception {
@@ -21,35 +25,27 @@ class ApiService {
     defaultValue: 'http://127.0.0.1:5001',
   );
 
-  /// Correspondance cle API -> libelle affiche.
-  static const labels = {
-    'epaules': 'Largeur epaules',
-    'hanches': 'Tour de hanches',
-    'fesses': 'Tour de fesses',
-    'taille': 'Tour de taille',
-    'ventre': 'Tour de ventre',
-    'bras': 'Longueur de bras',
-    'jambe': 'Longueur de jambe',
-  };
-
-  /// Envoie les 2 photos + la taille au backend et retourne les
-  /// mensurations calculees par le moteur reel (MediaPipe).
-  static Future<Map<String, double>> analyze({
-    required String facePhotoPath,
-    required String profilePhotoPath,
+  /// Envoie les 2 photos + la taille au backend, qui calcule et
+  /// persiste la mesure pour ce client (moteur reel, MediaPipe).
+  /// Les photos sont transmises en bytes (compatible web, ou il
+  /// n'existe pas de chemin de fichier disque exploitable).
+  static Future<Measurement> analyze({
+    required Uint8List facePhotoBytes,
+    required Uint8List profilePhotoBytes,
     required double heightCm,
-    required String clientName,
+    required AppUser client,
   }) async {
     final request = http.MultipartRequest(
       'POST',
       Uri.parse('$baseUrl/analyze'),
     )
       ..fields['taille_cm'] = heightCm.toString()
-      ..fields['nom_client'] = clientName
-      ..files.add(
-          await http.MultipartFile.fromPath('photo_face', facePhotoPath))
-      ..files.add(
-          await http.MultipartFile.fromPath('photo_profil', profilePhotoPath));
+      ..fields['client_id'] = client.id
+      ..files.add(http.MultipartFile.fromBytes('photo_face', facePhotoBytes,
+          filename: 'face.jpg'))
+      ..files.add(http.MultipartFile.fromBytes(
+          'photo_profil', profilePhotoBytes,
+          filename: 'profil.jpg'));
 
     late http.Response response;
     try {
@@ -67,8 +63,6 @@ class ApiService {
       throw ApiException(body['error'] ?? 'Erreur lors de l\'analyse.');
     }
 
-    final raw = body['mensurations'] as Map<String, dynamic>;
-    return raw.map((key, value) =>
-        MapEntry(labels[key] ?? key, (value as num).toDouble()));
+    return Measurement.fromApiJson(body['measurement'], client: client);
   }
 }

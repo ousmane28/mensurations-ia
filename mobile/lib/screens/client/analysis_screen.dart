@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -12,14 +13,14 @@ import 'result_screen.dart';
 /// (MediaPipe) et affiche les etapes de traitement pendant l'attente.
 class AnalysisScreen extends StatefulWidget {
   final double heightCm;
-  final String facePhotoPath;
-  final String profilePhotoPath;
+  final Uint8List facePhotoBytes;
+  final Uint8List profilePhotoBytes;
 
   const AnalysisScreen({
     super.key,
     required this.heightCm,
-    required this.facePhotoPath,
-    required this.profilePhotoPath,
+    required this.facePhotoBytes,
+    required this.profilePhotoBytes,
   });
 
   @override
@@ -64,8 +65,8 @@ class _AnalysisScreenState extends State<AnalysisScreen>
       final measurement = await vm.analyze(
         client: auth.currentUser!,
         heightCm: widget.heightCm,
-        facePhotoPath: widget.facePhotoPath,
-        profilePhotoPath: widget.profilePhotoPath,
+        facePhotoBytes: widget.facePhotoBytes,
+        profilePhotoBytes: widget.profilePhotoBytes,
         demoMode: demoMode,
       );
       if (!mounted) return;

@@ -6,13 +6,29 @@ import '../../viewmodels/auth_viewmodel.dart';
 import '../profile_screen.dart';
 
 /// Panneau admin : liste et suppression des utilisateurs.
-class AdminPanel extends StatelessWidget {
+class AdminPanel extends StatefulWidget {
   const AdminPanel({super.key});
 
   @override
+  State<AdminPanel> createState() => _AdminPanelState();
+}
+
+class _AdminPanelState extends State<AdminPanel> {
+  late Future<List<AppUser>> _usersFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUsers();
+  }
+
+  void _loadUsers() {
+    _usersFuture = context.read<AuthViewModel>().loadAllUsers();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthViewModel>();
-    final users = auth.allUsers;
+    final auth = context.read<AuthViewModel>();
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -20,9 +36,37 @@ class AdminPanel extends StatelessWidget {
         title: const Text('Administration'),
         actions: const [ProfileButton()],
       ),
-      body: users.isEmpty
-          ? const Center(child: Text('Aucun utilisateur inscrit'))
-          : ListView.builder(
+      body: RefreshIndicator(
+        onRefresh: () async {
+          setState(_loadUsers);
+          await _usersFuture;
+        },
+        child: FutureBuilder<List<AppUser>>(
+          future: _usersFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return ListView(children: [
+                Padding(
+                  padding: const EdgeInsets.all(40),
+                  child: Center(
+                      child: Text('${snapshot.error}',
+                          style: TextStyle(color: scheme.error))),
+                ),
+              ]);
+            }
+            final users = snapshot.data ?? [];
+            if (users.isEmpty) {
+              return ListView(children: const [
+                Padding(
+                  padding: EdgeInsets.all(40),
+                  child: Center(child: Text('Aucun utilisateur inscrit')),
+                ),
+              ]);
+            }
+            return ListView.builder(
               padding: const EdgeInsets.all(16),
               itemCount: users.length,
               itemBuilder: (_, i) {
@@ -59,7 +103,10 @@ class AdminPanel extends StatelessWidget {
                   ),
                 );
               },
-            ),
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -87,6 +134,7 @@ class AdminPanel extends StatelessWidget {
     if (confirmed == true) {
       await auth.deleteUser(user.id);
       if (context.mounted) {
+        setState(_loadUsers);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('${user.fullName} supprimé')),
         );

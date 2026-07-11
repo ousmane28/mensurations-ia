@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -16,16 +16,18 @@ class UploadScreen extends StatefulWidget {
 class _UploadScreenState extends State<UploadScreen> {
   final _picker = ImagePicker();
   final _heightCtrl = TextEditingController();
-  XFile? _facePhoto;
-  XFile? _profilePhoto;
+  Uint8List? _facePhotoBytes;
+  Uint8List? _profilePhotoBytes;
 
   bool get _isComplete =>
-      _facePhoto != null &&
-      _profilePhoto != null &&
+      _facePhotoBytes != null &&
+      _profilePhotoBytes != null &&
       (double.tryParse(_heightCtrl.text.replaceAll(',', '.')) ?? 0) >= 100 &&
       (double.tryParse(_heightCtrl.text.replaceAll(',', '.')) ?? 0) <= 230;
 
   /// Ouvre un choix caméra / galerie puis sélectionne la photo.
+  /// Les bytes sont lus immédiatement (compatible web, où il n'existe
+  /// pas de chemin de fichier disque exploitable).
   Future<void> _pick(bool isFace) async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
@@ -50,9 +52,11 @@ class _UploadScreenState extends State<UploadScreen> {
     if (source == null) return;
 
     final photo = await _picker.pickImage(source: source, imageQuality: 80);
-    if (photo != null) {
-      setState(() => isFace ? _facePhoto = photo : _profilePhoto = photo);
-    }
+    if (photo == null) return;
+    final bytes = await photo.readAsBytes();
+    if (!mounted) return;
+    setState(
+        () => isFace ? _facePhotoBytes = bytes : _profilePhotoBytes = bytes);
   }
 
   void _startAnalysis() {
@@ -60,8 +64,8 @@ class _UploadScreenState extends State<UploadScreen> {
     Navigator.of(context).pushReplacement(MaterialPageRoute(
       builder: (_) => AnalysisScreen(
         heightCm: height,
-        facePhotoPath: _facePhoto!.path,
-        profilePhotoPath: _profilePhoto!.path,
+        facePhotoBytes: _facePhotoBytes!,
+        profilePhotoBytes: _profilePhotoBytes!,
       ),
     ));
   }
@@ -69,7 +73,7 @@ class _UploadScreenState extends State<UploadScreen> {
   Widget _photoSlot({
     required String label,
     required IconData icon,
-    required XFile? photo,
+    required Uint8List? photo,
     required VoidCallback onTap,
   }) {
     final scheme = Theme.of(context).colorScheme;
@@ -92,7 +96,7 @@ class _UploadScreenState extends State<UploadScreen> {
               ? Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.file(File(photo.path), fit: BoxFit.cover),
+                    Image.memory(photo, fit: BoxFit.cover),
                     Positioned(
                       top: 8,
                       right: 8,
@@ -150,14 +154,14 @@ class _UploadScreenState extends State<UploadScreen> {
                   _photoSlot(
                     label: 'Photo de face',
                     icon: Icons.accessibility_new,
-                    photo: _facePhoto,
+                    photo: _facePhotoBytes,
                     onTap: () => _pick(true),
                   ),
                   const SizedBox(width: 12),
                   _photoSlot(
                     label: 'Photo de profil',
                     icon: Icons.directions_walk,
-                    photo: _profilePhoto,
+                    photo: _profilePhotoBytes,
                     onTap: () => _pick(false),
                   ),
                 ],
