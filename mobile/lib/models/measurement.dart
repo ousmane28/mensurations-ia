@@ -1,3 +1,5 @@
+import 'app_user.dart';
+
 /// Résultat d'une analyse de mensurations.
 class Measurement {
   final String id;
@@ -39,26 +41,37 @@ class Measurement {
     return buffer.toString();
   }
 
-  Map<String, dynamic> toJson() => {
-        'id': id,
-        'clientId': clientId,
-        'clientName': clientName,
-        'clientPhone': clientPhone,
-        'heightCm': heightCm,
-        'values': values,
-        'createdAt': createdAt.toIso8601String(),
-        'sharedWith': sharedWith,
-      };
+  /// Réponse de l'API backend. [client] est fourni quand la mesure vient
+  /// de /measurements/client/... (nom/téléphone déjà connus, non répétés
+  /// par le serveur) ; pour /measurements/tailor/..., ils sont inclus
+  /// directement dans le JSON.
+  factory Measurement.fromApiJson(Map<String, dynamic> json, {AppUser? client}) {
+    final rawValues = json['values'] as Map<String, dynamic>;
+    return Measurement(
+      id: json['id'].toString(),
+      clientId: json['clientId'].toString(),
+      clientName: client?.fullName ?? json['clientName'] ?? '',
+      clientPhone: client?.phone ?? json['clientPhone'] ?? '',
+      heightCm: (json['heightCm'] as num).toDouble(),
+      values: rawValues.map((key, value) => MapEntry(
+          ApiMeasurementLabels.labels[key] ?? key, (value as num).toDouble())),
+      createdAt: DateTime.parse(json['createdAt']),
+      sharedWith:
+          List<String>.from((json['sharedWith'] as List? ?? []).map((e) => e.toString())),
+    );
+  }
+}
 
-  factory Measurement.fromJson(Map<String, dynamic> json) => Measurement(
-        id: json['id'],
-        clientId: json['clientId'],
-        clientName: json['clientName'],
-        clientPhone: json['clientPhone'] ?? '',
-        heightCm: (json['heightCm'] as num).toDouble(),
-        values: (json['values'] as Map<String, dynamic>)
-            .map((k, v) => MapEntry(k, (v as num).toDouble())),
-        createdAt: DateTime.parse(json['createdAt']),
-        sharedWith: List<String>.from(json['sharedWith'] ?? []),
-      );
+/// Correspondance clé API (français abrégé, core/measurements_advanced.py)
+/// -> libellé affiché dans l'interface.
+class ApiMeasurementLabels {
+  static const labels = {
+    'epaules': 'Largeur epaules',
+    'hanches': 'Tour de hanches',
+    'fesses': 'Tour de fesses',
+    'taille': 'Tour de taille',
+    'ventre': 'Tour de ventre',
+    'bras': 'Longueur de bras',
+    'jambe': 'Longueur de jambe',
+  };
 }

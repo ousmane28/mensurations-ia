@@ -5,40 +5,59 @@ Application mobile de mensuration intelligente. Le client prend 2 photos
 detection reelle de la silhouette) calcule ses mensurations : epaules,
 hanches, fesses, taille, ventre, bras, jambe.
 
+Tout tourne en local, sur la machine de demonstration : aucun service
+en ligne n'est necessaire (voir `INSTALLATION_LOCALE_PROMPT.md` a la
+racine du projet pour un guide d'installation assiste par IA).
+
 ## Lancer l'application
 
-### 1. Le backend (analyse reelle des photos)
+### 1. PostgreSQL local
+
+Installer PostgreSQL (Homebrew sur Mac, apt sur Linux, installeur sur
+Windows) et creer une base `marem`. Par defaut le backend se connecte
+avec `localhost:5432`, base `marem`, utilisateur `postgres`, mot de
+passe `postgres` — sinon definir les variables d'environnement
+`DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (ou une seule
+variable `DATABASE_URL` au format `postgresql://user:pass@host:port/db`).
+
+### 2. Le backend (analyse MediaPipe + comptes + mesures)
 
 Depuis la racine du projet :
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r backend/requirements.txt
 python backend/api.py
 ```
 
-L'API demarre sur le port 5001. Elle reutilise le moteur de mensuration
-du projet (core/measurement_service.py + MediaPipe) et sauvegarde les
-clients dans PostgreSQL si la base est disponible.
+L'API demarre sur le port 5001. Au premier lancement elle cree les
+tables necessaires et un compte admin par defaut (telephone
+`770000000`, mot de passe `admin123`). Verifier avec :
 
-### 2. L'application mobile
+```bash
+curl http://127.0.0.1:5001/health
+```
+
+### 3. L'application mobile
 
 ```bash
 cd mobile
 flutter pub get
-flutter run
+flutter run --dart-define=API_URL=http://127.0.0.1:5001
 ```
 
-Sur simulateur iOS, l'app trouve le backend automatiquement (localhost).
-Sur un emulateur Android ou un vrai telephone, indiquez l'adresse du Mac :
+Sur simulateur iOS ou emulateur Android sur la meme machine, l'URL
+par defaut (`127.0.0.1:5001`) suffit. Sur un vrai telephone connecte
+au meme Wi-Fi que l'ordinateur qui heberge le backend, remplacer par
+l'adresse IP locale de cet ordinateur :
 
 ```bash
-flutter run --dart-define=API_URL=http://ADRESSE_IP_DU_MAC:5001
+flutter run --dart-define=API_URL=http://ADRESSE_IP_LOCALE:5001
 ```
 
 Si le serveur est injoignable, l'app propose un mode demonstration
-explicite (calcul local par ratios anthropometriques).
+explicite (calcul local par ratios anthropometriques, non persiste).
 
 ## Comptes de test
 
@@ -53,68 +72,38 @@ et permet aux clients de le retrouver (badge Verifie).
 
 ## Scenario de demo (soutenance)
 
-1. Lancer le backend (python backend/api.py).
+1. Lancer PostgreSQL, puis le backend (`python backend/api.py`).
 2. Inscription tailleur : creer un compte avec le role Tailleur (numero
    obligatoire), puis se deconnecter via l'espace profil.
 3. Inscription client : creer un compte Client.
 4. Nouvelle mesure : photo de face en pied + photo de profil, taille en cm.
 5. Analyse : la silhouette est detectee par MediaPipe, les mesures sont
    calculees a partir des points du corps, calibres par la taille.
-6. Resultats : Copier, PDF, Partager, Envoyer a un tailleur (recherche
-   par nom ou telephone, badge Verifie).
+6. Resultats : Copier, PDF, Partager, Envoyer a un tailleur (suggestions
+   en temps reel au fur et a mesure de la saisie du nom ou du numero,
+   badge Verifie).
 7. Se reconnecter en tailleur : la mesure recue apparait dans le
    dashboard, detail et telechargement PDF.
 8. Se connecter en admin : liste des utilisateurs, suppression possible.
 
-## Deploiement en ligne (soutenance a distance)
-
-Pour qu'une personne sans acces a ce Mac puisse tester l'app (ex : sur
-son propre iPhone via Safari), le projet se deploie en deux parties.
-
-### 1. Backend sur Render (gratuit)
-
-1. Pousser le projet sur GitHub (le remote existe deja : `origin`).
-2. Sur [render.com](https://render.com), "New +" -> "Blueprint",
-   connecter le depot GitHub `mensurations-ia`. Render detecte
-   `render.yaml` a la racine et configure le service automatiquement.
-3. Une fois deploye, Render fournit une URL publique du type
-   `https://marem-api.onrender.com`. Verifier avec :
-   ```bash
-   curl https://marem-api.onrender.com/health
-   ```
-
-Note : le plan gratuit de Render met le service en veille apres
-15 minutes d'inactivite (le premier appel apres une pause prend
-20-30s le temps du reveil). Pour une soutenance, ouvrir `/health`
-quelques minutes avant la demo pour "reveiller" le serveur.
-
-### 2. Application web sur Vercel (gratuit)
-
-1. Sur [vercel.com](https://vercel.com), "Add New" -> "Project",
-   importer le meme depot GitHub, avec `mobile/` comme repertoire racine.
-2. Dans les variables d'environnement du projet Vercel, ajouter
-   `API_URL` = l'URL Render obtenue a l'etape precedente.
-3. Vercel utilise `mobile/vercel.json`, qui execute
-   `mobile/vercel-build.sh` (installe Flutter puis compile la version
-   web) et publie `build/web`.
-4. Vercel fournit un lien du type `https://marem.vercel.app`, ouvrable
-   depuis n'importe quel navigateur, y compris Safari sur iPhone (on
-   peut l'ajouter a l'ecran d'accueil pour une experience quasi native).
-
 ## Architecture
 
 ```
-backend/api.py                    API Flask : reutilise le moteur reel
-core/                             Moteur de mensuration (MediaPipe, calculs)
-database/db.py                    PostgreSQL (sauvegarde des clients)
+backend/api.py                    API Flask : MediaPipe + comptes + mesures
+core/
+  measurement_service.py          Orchestration des calculs de mensurations
+  measurements_advanced.py        Formules anthropometriques (core/)
+  user_service.py                 Comptes utilisateurs (PostgreSQL)
+  client_service.py               Mesures et partage tailleur (PostgreSQL)
+database/db.py                    Connexion PostgreSQL locale
 
 mobile/lib/
   main.dart                       Entree, theme Material 3, providers
   models/                         AppUser, Measurement
   services/
-    api_service.dart              Appel HTTP vers le backend reel
+    api_service.dart              Analyse MediaPipe (upload photos)
+    backend_service.dart          Auth, recherche tailleur, mesures, admin
     ai_engine.dart                Etapes d'analyse + mode demonstration
-    local_db.dart                 Comptes et historique (local)
     pdf_service.dart              Generation et partage PDF
   viewmodels/                     AuthViewModel, MeasurementViewModel
   screens/
@@ -147,4 +136,4 @@ sont converties en cm grace a la taille reelle de la personne :
 - image_picker : photos camera / galerie
 - pdf et printing : generation et partage de PDF
 - share_plus : partage texte natif
-- shared_preferences : comptes et historique en local
+- shared_preferences : session de connexion (utilisateur courant)

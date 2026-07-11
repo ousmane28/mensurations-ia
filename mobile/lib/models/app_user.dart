@@ -7,12 +7,13 @@ class UserRole {
 
 /// Modèle utilisateur (client, tailleur ou admin).
 /// Le téléphone est l'identifiant de connexion, obligatoire pour tous.
+/// Le mot de passe n'est jamais stocké côté app : l'authentification
+/// est déléguée au backend.
 class AppUser {
   final String id;
   final String firstName;
   final String lastName;
   final String phone;
-  final String password; // MVP : stocké en clair localement (simulation)
   final String role;
 
   const AppUser({
@@ -20,7 +21,6 @@ class AppUser {
     required this.firstName,
     required this.lastName,
     required this.phone,
-    required this.password,
     required this.role,
   });
 
@@ -30,12 +30,12 @@ class AppUser {
   /// (obligatoire a l'inscription pour ce role).
   bool get isVerifiedTailor => role == UserRole.tailleur && phone.isNotEmpty;
 
+  /// Session locale (persistance de l'utilisateur connecté uniquement).
   Map<String, dynamic> toJson() => {
         'id': id,
         'firstName': firstName,
         'lastName': lastName,
         'phone': phone,
-        'password': password,
         'role': role,
       };
 
@@ -44,7 +44,15 @@ class AppUser {
         firstName: json['firstName'],
         lastName: json['lastName'],
         phone: json['phone'],
-        password: json['password'],
+        role: json['role'],
+      );
+
+  /// Réponse de l'API backend (id numérique converti en String).
+  factory AppUser.fromApiJson(Map<String, dynamic> json) => AppUser(
+        id: json['id'].toString(),
+        firstName: json['firstName'],
+        lastName: json['lastName'],
+        phone: json['phone'],
         role: json['role'],
       );
 }

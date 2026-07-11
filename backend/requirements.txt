@@ -4,3 +4,4 @@ gunicorn==23.0.0
 opencv-python-headless==4.13.0.90
 mediapipe==0.10.14
 numpy==2.4.1
+psycopg2-binary==2.9.10

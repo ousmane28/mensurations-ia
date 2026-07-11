@@ -1,23 +1,37 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_user.dart';
-import '../services/local_db.dart';
+import '../services/backend_service.dart';
 
 /// ViewModel d'authentification et de gestion des utilisateurs.
-/// Stockage local par appareil (SharedPreferences).
+/// Toutes les données vivent côté backend (PostgreSQL local) ; seule
+/// la session (utilisateur connecté) est conservée localement pour
+/// éviter de re-demander le mot de passe à chaque lancement.
 class AuthViewModel extends ChangeNotifier {
-  final LocalDb _db = LocalDb.instance;
+  static const _kSession = 'session_user';
 
   AppUser? currentUser;
 
   /// Restaure la session au démarrage. Retourne l'utilisateur connecté ou null.
   Future<AppUser?> restoreSession() async {
-    await _db.init();
-    final id = _db.sessionUserId;
-    if (id != null) {
-      currentUser = _db.users.where((u) => u.id == id).firstOrNull;
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kSession);
+    if (raw != null) {
+      currentUser = AppUser.fromJson(jsonDecode(raw));
     }
     return currentUser;
+  }
+
+  Future<void> _persistSession(AppUser? user) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (user == null) {
+      await prefs.remove(_kSession);
+    } else {
+      await prefs.setString(_kSession, jsonEncode(user.toJson()));
+    }
   }
 
   /// Inscription. Le téléphone est l'identifiant de connexion et est
@@ -30,66 +44,49 @@ class AuthViewModel extends ChangeNotifier {
     required String password,
     required String role,
   }) async {
-    final phoneNumber = phone.trim();
-    if (_db.users.any((u) => u.phone == phoneNumber)) {
-      return 'Ce numéro de téléphone est déjà utilisé.';
+    try {
+      final user = await BackendService.register(
+        firstName: firstName,
+        lastName: lastName,
+        phone: phone.trim(),
+        password: password,
+        role: role,
+      );
+      currentUser = user;
+      await _persistSession(user);
+      notifyListeners();
+      return null;
+    } on BackendException catch (e) {
+      return e.message;
     }
-    final user = AppUser(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      phone: phoneNumber,
-      password: password,
-      role: role,
-    );
-    _db.users.add(user);
-    await _db.saveUsers();
-    currentUser = user;
-    await _db.setSession(user.id);
-    notifyListeners();
-    return null;
   }
 
   /// Connexion par numéro de téléphone. Retourne un message d'erreur ou
   /// null si succès.
   Future<String?> login(String phone, String password) async {
-    final user = _db.users
-        .where((u) => u.phone == phone.trim() && u.password == password)
-        .firstOrNull;
-    if (user == null) return 'Téléphone ou mot de passe incorrect.';
-    currentUser = user;
-    await _db.setSession(user.id);
-    notifyListeners();
-    return null;
+    try {
+      final user = await BackendService.login(phone.trim(), password);
+      currentUser = user;
+      await _persistSession(user);
+      notifyListeners();
+      return null;
+    } on BackendException catch (e) {
+      return e.message;
+    }
   }
 
   Future<void> logout() async {
     currentUser = null;
-    await _db.setSession(null);
+    await _persistSession(null);
     notifyListeners();
   }
 
-  // --- Recherche de tailleurs (envoi de mesures), suggestions en temps
-  // réel au fur et à mesure de la saisie (nom ou téléphone).
-  Future<List<AppUser>> searchTailors(String query) async {
-    final q = query.trim().toLowerCase();
-    if (q.isEmpty) return [];
-    return _db.users
-        .where((u) =>
-            u.role == UserRole.tailleur &&
-            (u.fullName.toLowerCase().contains(q) || u.phone.contains(q)))
-        .toList();
-  }
+  // --- Recherche de tailleurs (envoi de mesures) ---
+  Future<List<AppUser>> searchTailors(String query) =>
+      BackendService.searchTailors(query);
 
   // --- Admin ---
-  Future<List<AppUser>> loadAllUsers() async =>
-      _db.users.where((u) => u.role != UserRole.admin).toList();
+  Future<List<AppUser>> loadAllUsers() => BackendService.listUsers();
 
-  Future<void> deleteUser(String userId) async {
-    _db.users.removeWhere((u) => u.id == userId);
-    _db.measurements.removeWhere((m) => m.clientId == userId);
-    await _db.saveUsers();
-    await _db.saveMeasurements();
-    notifyListeners();
-  }
+  Future<void> deleteUser(String userId) => BackendService.deleteUser(userId);
 }
