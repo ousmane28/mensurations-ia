@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: marem-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: gunicorn --chdir backend --timeout 120 --bind 0.0.0.0:$PORT api:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.2
