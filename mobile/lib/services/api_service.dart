@@ -3,9 +3,6 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
-import '../models/app_user.dart';
-import '../models/measurement.dart';
-
 /// Erreur metier renvoyee par l'API (message affichable a l'utilisateur).
 class ApiException implements Exception {
   final String message;
@@ -19,28 +16,37 @@ class ApiException implements Exception {
 class ApiService {
   /// URL du backend. Modifiable au lancement :
   ///   flutter run --dart-define=API_URL=http://192.168.1.10:5001
-  /// Par defaut : localhost (l'API tourne sur la meme machine que l'app).
+  /// Par defaut : localhost (simulateur iOS sur la meme machine).
   static const baseUrl = String.fromEnvironment(
     'API_URL',
     defaultValue: 'http://127.0.0.1:5001',
   );
 
-  /// Envoie les 2 photos + la taille au backend, qui calcule et
-  /// persiste la mesure pour ce client (moteur reel, MediaPipe).
+  /// Correspondance cle API -> libelle affiche.
+  static const labels = {
+    'epaules': 'Largeur epaules',
+    'hanches': 'Tour de hanches',
+    'fesses': 'Tour de fesses',
+    'taille': 'Tour de taille',
+    'ventre': 'Tour de ventre',
+    'bras': 'Longueur de bras',
+    'jambe': 'Longueur de jambe',
+  };
+
+  /// Envoie les 2 photos + la taille au backend et retourne les
+  /// mensurations calculees par le moteur reel (MediaPipe).
   /// Les photos sont transmises en bytes (compatible web, ou il
   /// n'existe pas de chemin de fichier disque exploitable).
-  static Future<Measurement> analyze({
+  static Future<Map<String, double>> analyze({
     required Uint8List facePhotoBytes,
     required Uint8List profilePhotoBytes,
     required double heightCm,
-    required AppUser client,
   }) async {
     final request = http.MultipartRequest(
       'POST',
       Uri.parse('$baseUrl/analyze'),
     )
       ..fields['taille_cm'] = heightCm.toString()
-      ..fields['client_id'] = client.id
       ..files.add(http.MultipartFile.fromBytes('photo_face', facePhotoBytes,
           filename: 'face.jpg'))
       ..files.add(http.MultipartFile.fromBytes(
@@ -63,6 +69,8 @@ class ApiService {
       throw ApiException(body['error'] ?? 'Erreur lors de l\'analyse.');
     }
 
-    return Measurement.fromApiJson(body['measurement'], client: client);
+    final raw = body['mensurations'] as Map<String, dynamic>;
+    return raw.map((key, value) =>
+        MapEntry(labels[key] ?? key, (value as num).toDouble()));
   }
 }
