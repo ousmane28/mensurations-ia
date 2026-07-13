@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
 import '../models/measurement.dart';
-import '../services/ai_engine.dart';
 import '../services/api_service.dart';
 import '../services/local_db.dart';
 
@@ -22,29 +21,21 @@ class MeasurementViewModel extends ChangeNotifier {
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
   /// Lance l'analyse reelle via le backend (MediaPipe + core/) et
-  /// enregistre le resultat localement. [demoMode] utilise le moteur
-  /// local (uniquement sur choix explicite de l'utilisateur si le
-  /// serveur est indisponible).
+  /// enregistre le resultat localement.
   Future<Measurement> analyze({
     required AppUser client,
     required double heightCm,
     required Uint8List facePhotoBytes,
     required Uint8List profilePhotoBytes,
-    bool demoMode = false,
   }) async {
     // Duree minimale pour laisser l'ecran d'analyse derouler ses etapes.
     final minimumDisplay = Future.delayed(const Duration(milliseconds: 4200));
 
-    final Map<String, double> values;
-    if (demoMode) {
-      values = AiEngine.generateDemo(heightCm);
-    } else {
-      values = await ApiService.analyze(
-        facePhotoBytes: facePhotoBytes,
-        profilePhotoBytes: profilePhotoBytes,
-        heightCm: heightCm,
-      );
-    }
+    final values = await ApiService.analyze(
+      facePhotoBytes: facePhotoBytes,
+      profilePhotoBytes: profilePhotoBytes,
+      heightCm: heightCm,
+    );
     await minimumDisplay;
 
     final measurement = Measurement(

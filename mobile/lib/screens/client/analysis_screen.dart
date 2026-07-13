@@ -42,7 +42,7 @@ class _AnalysisScreenState extends State<AnalysisScreen>
   @override
   void initState() {
     super.initState();
-    _run(demoMode: false);
+    _run();
   }
 
   void _startStepAnimation() {
@@ -55,7 +55,7 @@ class _AnalysisScreenState extends State<AnalysisScreen>
     });
   }
 
-  Future<void> _run({required bool demoMode}) async {
+  Future<void> _run() async {
     setState(() => _error = null);
     _startStepAnimation();
 
@@ -67,7 +67,6 @@ class _AnalysisScreenState extends State<AnalysisScreen>
         heightCm: widget.heightCm,
         facePhotoBytes: widget.facePhotoBytes,
         profilePhotoBytes: widget.profilePhotoBytes,
-        demoMode: demoMode,
       );
       if (!mounted) return;
       Navigator.of(context).pushReplacement(MaterialPageRoute(
@@ -109,19 +108,9 @@ class _AnalysisScreenState extends State<AnalysisScreen>
                 ),
                 const SizedBox(height: 32),
                 FilledButton.icon(
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Reessayer'),
-                  onPressed: () => _run(demoMode: false),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton(
-                  onPressed: () => _run(demoMode: true),
-                  child: const Text('Continuer en mode demonstration'),
-                ),
-                const SizedBox(height: 12),
-                TextButton(
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Retour'),
                   onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Retour'),
                 ),
               ],
             ),
