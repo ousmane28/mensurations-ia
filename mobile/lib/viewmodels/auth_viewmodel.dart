@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
+import '../services/api_service.dart';
 import '../services/local_db.dart';
 
 /// ViewModel d'authentification et de gestion des utilisateurs.
@@ -34,14 +35,21 @@ class AuthViewModel extends ChangeNotifier {
     if (_db.users.any((u) => u.phone == phoneNumber)) {
       return 'Ce numéro de téléphone est déjà utilisé.';
     }
-    final user = AppUser(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      firstName: firstName.trim(),
-      lastName: lastName.trim(),
-      phone: phoneNumber,
-      password: password,
-      role: role,
-    );
+
+    late AppUser user;
+    try {
+      final remoteUser = await ApiService.registerUser(
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        phone: phoneNumber,
+        password: password,
+        role: role,
+      );
+      user = AppUser.fromJson({...remoteUser, 'password': password});
+    } on ApiException catch (error) {
+      return error.message;
+    }
+
     _db.users.add(user);
     await _db.saveUsers();
     currentUser = user;

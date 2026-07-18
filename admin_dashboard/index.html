@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Marem — Administration</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">M</span><span>Marem</span></div>
+      <p class="sidebar-label">ADMINISTRATION</p>
+      <nav aria-label="Navigation du tableau de bord">
+        <a class="nav-link active" href="#overview">▦ <span>Vue d'ensemble</span></a>
+        <a class="nav-link" href="#users">♙ <span>Utilisateurs</span></a>
+        <a class="nav-link" href="#activity">◷ <span>Activité & mesures</span></a>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span> API locale
+        <small id="api-status">Vérification…</small>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">ESPACE ADMINISTRATEUR</p>
+          <h1>Bonjour, administrateur</h1>
+          <p class="subtitle">Gérez les comptes et suivez l'activité de Marem.</p>
+        </div>
+        <div class="top-actions">
+          <label class="api-field">Adresse API
+            <input id="api-url" type="url" value="http://127.0.0.1:5001" aria-label="Adresse de l'API" />
+          </label>
+          <button id="refresh-button" class="button button-secondary" type="button">↻ Actualiser</button>
+        </div>
+      </header>
+
+      <section id="overview" class="metrics" aria-label="Résumé">
+        <article class="metric-card accent-purple"><span class="metric-icon">♙</span><p>Utilisateurs</p><strong id="users-count">—</strong><small>clients et tailleurs</small></article>
+        <article class="metric-card accent-orange"><span class="metric-icon">◉</span><p>Clients</p><strong id="clients-count">—</strong><small>comptes clients</small></article>
+        <article class="metric-card accent-blue"><span class="metric-icon">✂</span><p>Tailleurs</p><strong id="tailors-count">—</strong><small>comptes tailleurs</small></article>
+        <article class="metric-card accent-green"><span class="metric-icon">⌁</span><p>Mesures créées</p><strong id="measurements-count">—</strong><small>dans les historiques clients</small></article>
+      </section>
+
+      <section class="dashboard-grid">
+        <section id="users" class="panel users-panel">
+          <div class="panel-header">
+            <div><h2>Utilisateurs</h2><p>Liste des comptes enregistrés dans Marem.</p></div>
+            <button id="open-add-user" class="button button-primary" type="button">＋ Ajouter un compte</button>
+          </div>
+          <div class="toolbar">
+            <label class="search-box">⌕ <input id="user-search" type="search" placeholder="Rechercher un nom ou téléphone" /></label>
+            <select id="role-filter" aria-label="Filtrer par rôle"><option value="all">Tous les rôles</option><option value="client">Clients</option><option value="tailleur">Tailleurs</option></select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Téléphone</th><th>Activité</th><th aria-label="Actions"></th></tr></thead>
+              <tbody id="users-table"><tr><td colspan="5" class="empty">Chargement des utilisateurs…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="panel quick-panel">
+          <h2>Actions rapides</h2>
+          <p>Gardez le tableau à jour pendant la démonstration.</p>
+          <button id="quick-add-user" class="quick-action" type="button"><span>＋</span><div><strong>Ajouter un utilisateur</strong><small>Créer un compte client ou tailleur</small></div></button>
+          <button id="quick-refresh" class="quick-action" type="button"><span>↻</span><div><strong>Actualiser les données</strong><small>Récupérer les dernières mesures</small></div></button>
+          <div class="info-box"><strong>Comment lire l'activité ?</strong><p>Pour un client, le nombre indique ses mesures créées. Pour un tailleur, il indique les mesures que des clients lui ont partagées.</p></div>
+        </section>
+      </section>
+
+      <section id="activity" class="panel activity-panel">
+        <div class="panel-header"><div><h2>Activité récente</h2><p>Mesures disponibles dans la base de données.</p></div><span id="activity-count" class="badge">0 événement</span></div>
+        <div id="activity-list" class="activity-list"><p class="empty">Les activités apparaîtront ici après le chargement.</p></div>
+      </section>
+    </main>
+
+    <dialog id="user-dialog" class="dialog">
+      <form id="user-form" method="dialog">
+        <div class="dialog-header"><div><p class="eyebrow">NOUVEAU COMPTE</p><h2>Ajouter un utilisateur</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+        <p class="form-intro">Le compte sera créé directement dans la base de données locale.</p>
+        <div class="form-grid">
+          <label>Prénom<input name="firstName" required maxlength="100" /></label>
+          <label>Nom<input name="lastName" required maxlength="100" /></label>
+          <label>Téléphone (9 chiffres)<input name="phone" required inputmode="numeric" pattern="[0-9]{9}" placeholder="770000001" /></label>
+          <label>Rôle<select name="role"><option value="client">Client</option><option value="tailleur">Tailleur</option></select></label>
+          <label class="full-width">Mot de passe<input name="password" type="password" required minlength="4" placeholder="4 caractères minimum" /></label>
+        </div>
+        <p id="form-error" class="form-error" role="alert"></p>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close-dialog>Annuler</button><button class="button button-primary" type="submit">Créer le compte</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="details-dialog" class="dialog details-dialog">
+      <div class="dialog-header"><div><p class="eyebrow">DÉTAILS</p><h2 id="details-title">Activité</h2></div><button class="icon-button" type="button" data-close-dialog aria-label="Fermer">×</button></div>
+      <div id="details-content"></div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

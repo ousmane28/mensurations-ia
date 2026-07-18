@@ -1,0 +1,31 @@
+@startuml exemple-symboles
+' Mini-diagramme pedagogique : chaque symbole du cas d'utilisation
+!pragma layout smetana
+left to right direction
+skinparam shadowing false
+title Les symboles d'un diagramme de cas d'utilisation
+
+actor "Acteur" as a
+
+rectangle "Frontiere du systeme" {
+  usecase "Cas d'utilisation" as uc
+  usecase "Cas de base"       as base
+  usecase "Sous-fonction"     as inc
+  usecase "Option"            as ext
+}
+
+a --> uc : association
+
+base ..> inc : <<include>>
+ext ..> base : <<extend>>
+
+note bottom of inc
+  <<include>> = etape TOUJOURS executee
+  (la fleche part du cas de base)
+end note
+
+note bottom of ext
+  <<extend>> = comportement OPTIONNEL
+  (la fleche part du cas optionnel)
+end note
+@enduml

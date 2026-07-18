@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Guide PlantUML</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; color: #1f2933;
+         line-height: 1.55; font-size: 12.5px; margin: 0; }
+  h1 { font-size: 28px; color: #103A66; margin: 0 0 6px; }
+  h2 { font-size: 19px; color: #2C6FBB; border-bottom: 2px solid #EAF2FF;
+       padding-bottom: 4px; margin-top: 26px; page-break-after: avoid; }
+  h3 { font-size: 14.5px; color: #103A66; margin-top: 18px; page-break-after: avoid; }
+  h4 { font-size: 13px; color: #2C6FBB; margin: 12px 0 4px; }
+  .subtitle { color: #62748a; font-size: 14px; margin: 0 0 2px; }
+  .meta { color: #62748a; font-size: 12.5px; }
+  code { font-family: "Cascadia Code", Consolas, monospace; background: #f1f5f9;
+         padding: 1px 5px; border-radius: 4px; font-size: 11.5px; color: #b8860b; }
+  pre { background: #0f172a; color: #e2e8f0; padding: 12px 14px; border-radius: 8px;
+        overflow-x: auto; font-size: 10.8px; line-height: 1.45; page-break-inside: auto;
+        white-space: pre-wrap; word-break: break-word; }
+  pre code { background: none; color: inherit; padding: 0; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 11.5px;
+          page-break-inside: avoid; }
+  th, td { border: 1px solid #cbd5e1; padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: #EAF2FF; color: #103A66; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .fig { text-align: center; margin: 14px 0; page-break-inside: avoid; }
+  .fig img { max-width: 100%; max-height: 230mm; border: 1px solid #e2e8f0; border-radius: 8px;
+             padding: 6px; background:#fff; }
+  .cap { color: #62748a; font-size: 11px; margin-top: 4px; font-style: italic; }
+  .tip { background: #FFF8E1; border-left: 4px solid #B8860B; padding: 8px 12px;
+         border-radius: 4px; margin: 12px 0; }
+  .note { background: #EAF2FF; border-left: 4px solid #2C6FBB; padding: 8px 12px;
+          border-radius: 4px; margin: 12px 0; }
+  ul, ol { margin: 6px 0; padding-left: 22px; }
+  li { margin: 3px 0; }
+  .pagebreak { page-break-before: always; }
+  .cover { text-align: center; padding-top: 30mm; }
+  .cover .badge { display:inline-block; background:#EAF2FF; color:#103A66; border-radius:20px;
+                  padding:4px 14px; font-size:12px; margin-top:8px; }
+  .toc { background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 20px; }
+  .filetree { background:#0f172a; color:#e2e8f0; border-radius:8px; padding:12px 14px;
+              font-family: Consolas, monospace; font-size: 11px; white-space: pre; }
+</style>
+</head>
+<body>
+
+<!-- ============ COUVERTURE ============ -->
+<div class="cover">
+  <h1>Guide PlantUML</h1>
+  <p class="subtitle">Installer, utiliser et créer ses propres diagrammes</p>
+  <p class="meta">Avec des exemples concrets tirés du projet<br>
+  <strong>« Application de prise de mensurations à partir de photos »</strong></p>
+  <span class="badge">Cas d'utilisation · Séquence · Objets</span>
+  <p class="meta" style="margin-top:30mm;">Windows · macOS · Ubuntu/Linux</p>
+</div>
+
+<div class="pagebreak"></div>
+
+<h2>Sommaire</h2>
+<div class="toc">
+<ol>
+  <li>Présentation : c'est quoi PlantUML ? Que contient le dossier ?</li>
+  <li>Installation (Windows, macOS, Ubuntu/Linux, VS Code, en ligne)</li>
+  <li>Générer les images (PNG / SVG)</li>
+  <li>La syntaxe PlantUML
+    <ul>
+      <li>4.1 Diagramme de cas d'utilisation (+ symboles)</li>
+      <li>4.2 Diagramme de séquence</li>
+      <li>4.3 Diagramme d'objets</li>
+    </ul>
+  </li>
+  <li>Modifier un diagramme et le régénérer</li>
+  <li>Pour aller plus loin (ressources)</li>
+</ol>
+</div>
+
+<!-- ============ 1. PRESENTATION ============ -->
+<h2>1. Présentation</h2>
+<p><strong>PlantUML</strong> est un outil qui transforme du <strong>texte</strong> en
+<strong>diagrammes</strong>. On décrit le diagramme dans un fichier <code>.puml</code>
+(du code simple et lisible), puis PlantUML génère l'image (<code>.png</code>, <code>.svg</code>…).</p>
+<ul>
+  <li><strong>Rapide</strong> : on tape du texte, pas de glisser-déposer à la souris.</li>
+  <li><strong>Modifiable</strong> : changer une ligne suffit, l'image se régénère en une commande.</li>
+  <li><strong>Reproductible</strong> : le même fichier produit toujours la même image.</li>
+</ul>
+
+<h4>Ce que contient le dossier que je t'ai préparé</h4>
+<div class="filetree">diagrammes-mensurations/
+├── Guide-PlantUML.pdf          ← ce guide
+├── puml/                       ← le CODE SOURCE des diagrammes (à modifier)
+│   ├── client-cas-utilisation.puml
+│   ├── tailleur-cas-utilisation.puml
+│   ├── admin-cas-utilisation.puml
+│   ├── sequence-generer-mensurations.puml
+│   └── objets-mensurations.puml
+├── png/                        ← les IMAGES (à envoyer / imprimer)
+└── svg/                        ← versions vectorielles (zoom sans perte)</div>
+<p>Le dossier <code>puml/</code> est la « source » ; les dossiers <code>png/</code> et
+<code>svg/</code> sont le résultat généré.</p>
+
+<!-- ============ 2. INSTALLATION ============ -->
+<h2>2. Installation</h2>
+
+<div class="note"><strong>Le pré-requis commun : Java.</strong> PlantUML est un programme Java.
+Sur n'importe quel système, vérifie d'abord dans un terminal :
+<pre><code>java -version</code></pre>
+Si une version s'affiche (ex. <code>openjdk 21…</code>), Java est prêt. Sinon, installe-le
+(voir ci-dessous selon ton système, ou via <strong>adoptium.net</strong>).</div>
+
+<h3>🪟 Windows</h3>
+<h4>Méthode simple — avec Chocolatey</h4>
+<p>Chocolatey est un gestionnaire de paquets pour Windows. Dans PowerShell <em>en
+administrateur</em> :</p>
+<pre><code>choco install -y temurin plantuml graphviz</code></pre>
+<p>Cela installe Java (Temurin), PlantUML et Graphviz d'un coup. Tu obtiens alors la
+commande <code>plantuml</code>.</p>
+<h4>Méthode manuelle — sans rien installer de spécial</h4>
+<ol>
+  <li>Installe Java : télécharge le <code>.msi</code> Temurin sur <strong>adoptium.net</strong>.</li>
+  <li>Télécharge <code>plantuml.jar</code> sur <strong>plantuml.com/download</strong>.</li>
+  <li>Place le <code>.jar</code> dans le dossier du projet et utilise <code>java -jar plantuml.jar …</code>.</li>
+</ol>
+
+<h3>🍎 macOS</h3>
+<p>Avec <strong>Homebrew</strong> (gestionnaire de paquets macOS) :</p>
+<pre><code>brew install --cask temurin     # Java
+brew install graphviz           # rendu (optionnel, voir encart)
+brew install plantuml           # PlantUML</code></pre>
+<p>Tu obtiens la commande <code>plantuml</code> directement.</p>
+
+<h3>🐧 Ubuntu / Linux</h3>
+<p>Avec le gestionnaire de paquets <strong>apt</strong> :</p>
+<pre><code>sudo apt update
+sudo apt install default-jre graphviz plantuml</code></pre>
+<p>Tu obtiens la commande <code>plantuml</code> directement.</p>
+
+<div class="tip"><strong>Graphviz : utile mais PAS obligatoire.</strong> Normalement, les
+diagrammes de cas d'utilisation et d'objets ont besoin du programme <code>dot</code> (Graphviz)
+pour placer les formes. Dans les diagrammes que je t'ai faits, j'ai ajouté la ligne
+<code>!pragma layout smetana</code> en haut du fichier. <em>Smetana</em> est un moteur de rendu
+<strong>intégré à PlantUML, 100 % Java</strong> → ça marche <strong>même sans Graphviz</strong>.
+Installer Graphviz reste conseillé pour un rendu un peu plus joli.</div>
+
+<h3>💻 Le plus confortable (toutes plateformes) : VS Code</h3>
+<ol>
+  <li>Installe <strong>Visual Studio Code</strong>.</li>
+  <li>Dans l'onglet Extensions, cherche <strong>« PlantUML »</strong> (éditeur : <em>jebbs</em>).</li>
+  <li>Ouvre un fichier <code>.puml</code> puis <code>Alt + D</code> → aperçu en direct pendant que tu écris.</li>
+</ol>
+
+<h3>🌐 Sans rien installer : le serveur en ligne</h3>
+<p>Colle ton code sur <strong>plantuml.com/plantuml</strong> pour un rendu immédiat
+(à éviter pour des données confidentielles).</p>
+
+<!-- ============ 3. GENERER ============ -->
+<h2>3. Générer les images (PNG / SVG)</h2>
+<p>Place-toi dans le dossier du projet (là où se trouve le dossier <code>puml/</code>).</p>
+
+<h4>Si tu as installé la commande <code>plantuml</code> (Choco / Brew / apt)</h4>
+<pre><code># un seul fichier en PNG
+plantuml -tpng puml/client-cas-utilisation.puml
+
+# tous les fichiers, rangés dans le dossier png/
+plantuml -tpng -o ../png "puml/*.puml"
+
+# en SVG (vectoriel)
+plantuml -tsvg -o ../svg "puml/*.puml"</code></pre>
+
+<h4>Si tu utilises le fichier <code>plantuml.jar</code> (méthode manuelle Windows)</h4>
+<pre><code>java -jar plantuml.jar -tpng -o png "puml\*.puml"
+java -jar plantuml.jar -tsvg -o svg "puml\*.puml"</code></pre>
+
+<ul>
+  <li><code>-tpng</code> → image PNG · <code>-tsvg</code> → image vectorielle (zoom sans perte)</li>
+  <li><code>-o &lt;dossier&gt;</code> → où ranger les images</li>
+  <li>Le nom de l'image vient du nom écrit après <code>@startuml</code>, pas du nom du fichier.</li>
+</ul>
+
+<div class="pagebreak"></div>
+
+<!-- ============ 4. SYNTAXE ============ -->
+<h2>4. La syntaxe PlantUML</h2>
+<p>Tout diagramme commence par <code>@startuml</code> et finit par <code>@enduml</code>.
+Une apostrophe <code>'</code> en début de ligne = commentaire (ignoré).</p>
+
+<!-- 4.1 CAS D'UTILISATION -->
+<h3>4.1 Diagramme de cas d'utilisation</h3>
+<p>Il répond à la question : <strong>qui (acteur) peut faire quoi (cas d'utilisation)</strong> avec
+le système ?</p>
+
+<div class="fig">
+  <img src="__IMG_SYMB__" alt="Symboles">
+  <div class="cap">Les symboles de base d'un diagramme de cas d'utilisation.</div>
+</div>
+
+<table>
+  <tr><th>Symbole</th><th>Code PlantUML</th><th>Signification</th></tr>
+  <tr><td>🧍 Bonhomme</td><td><code>actor "Nom"</code></td>
+      <td><strong>Acteur</strong> : un rôle externe qui utilise le système. C'est un <em>rôle</em> (Client, Tailleur…), pas une personne précise.</td></tr>
+  <tr><td>⬭ Ovale</td><td><code>usecase "Action"</code></td>
+      <td><strong>Cas d'utilisation</strong> : une fonctionnalité offerte. Toujours un verbe d'action.</td></tr>
+  <tr><td>▭ Rectangle</td><td><code>rectangle "Système" { }</code></td>
+      <td><strong>Frontière du système</strong> : sépare l'intérieur (l'app) de l'extérieur (les acteurs).</td></tr>
+  <tr><td>→ Flèche pleine</td><td><code>acteur --&gt; cas</code></td>
+      <td><strong>Association</strong> : l'acteur déclenche / participe à ce cas.</td></tr>
+  <tr><td>⇠ &laquo;include&raquo;</td><td><code>base ..&gt; etape : &lt;&lt;include&gt;&gt;</code></td>
+      <td><strong>Inclusion</strong> : le cas de base exécute <strong>toujours</strong> ce sous-cas (étape obligatoire).</td></tr>
+  <tr><td>⇠ &laquo;extend&raquo;</td><td><code>option ..&gt; base : &lt;&lt;extend&gt;&gt;</code></td>
+      <td><strong>Extension</strong> : comportement <strong>optionnel</strong> ajouté au cas de base.</td></tr>
+  <tr><td>◁— Triangle</td><td><code>enfant --|&gt; parent</code></td>
+      <td><strong>Généralisation</strong> (héritage). Non utilisé ici, mais bon à connaître.</td></tr>
+</table>
+
+<div class="tip"><strong>include vs extend</strong> — le piège classique :<br>
+• <strong>include</strong> = « j'ai <strong>besoin</strong> de cette étape » (obligatoire). Ex. : générer les mensurations a besoin des photos.<br>
+• <strong>extend</strong> = « je <strong>peux</strong> ajouter ce comportement » (optionnel). Ex. : on peut éventuellement télécharger le PDF.<br>
+Astuce : <strong>inc</strong>lude → <strong>in</strong>dispensable · <strong>ext</strong>end → <strong>ext</strong>ra.</div>
+
+<h4>Exemple réel : les cas d'utilisation du Client</h4>
+<div class="fig">
+  <img src="__IMG_CLIENT__" alt="Cas d'utilisation Client">
+  <div class="cap">client-cas-utilisation.png — capture du diagramme généré.</div>
+</div>
+<p>Et voici le code qui produit cette image :</p>
+<pre><code>@startuml client-cas-utilisation
+!pragma layout smetana          ' rendu sans Graphviz
+top to bottom direction
+title Cas d'utilisation — Client
+
+actor "Client" as client
+
+rectangle "Application de Mensurations" {
+  usecase "Televerser photo de face"            as UC_face
+  usecase "Televerser photo de profil"          as UC_profil
+  usecase "Saisir sa taille"                     as UC_taille
+  usecase "Generer les mensurations"             as UC_generer
+  usecase "Consulter les mensurations"           as UC_consulter
+  usecase "Telecharger le PDF"                   as UC_pdf
+  usecase "Envoyer les mensurations au tailleur" as UC_envoyer
+}
+
+client --&gt; UC_face
+client --&gt; UC_profil
+client --&gt; UC_taille
+client --&gt; UC_generer
+client --&gt; UC_consulter
+client --&gt; UC_pdf
+client --&gt; UC_envoyer
+
+UC_generer ..&gt; UC_face   : &lt;&lt;include&gt;&gt;
+UC_generer ..&gt; UC_profil : &lt;&lt;include&gt;&gt;
+UC_generer ..&gt; UC_taille : &lt;&lt;include&gt;&gt;
+UC_pdf ..&gt; UC_consulter  : &lt;&lt;extend&gt;&gt;
+@enduml</code></pre>
+
+<h4>Les deux autres acteurs</h4>
+<div class="fig">
+  <img src="__IMG_TAILLEUR__" alt="Cas d'utilisation Tailleur">
+  <div class="cap">tailleur-cas-utilisation.png</div>
+</div>
+<div class="fig">
+  <img src="__IMG_ADMIN__" alt="Cas d'utilisation Administrateur">
+  <div class="cap">admin-cas-utilisation.png</div>
+</div>
+
+<div class="pagebreak"></div>
+
+<!-- 4.2 SEQUENCE -->
+<h3>4.2 Diagramme de séquence</h3>
+<p>Il montre <strong>l'ordre des échanges dans le temps</strong> entre les participants
+(qui envoie quel message à qui, et dans quel ordre).</p>
+
+<table>
+  <tr><th>Code PlantUML</th><th>Signification</th></tr>
+  <tr><td><code>actor X</code> / <code>participant X</code> / <code>database X</code></td>
+      <td>Un <strong>participant</strong> : bonhomme (acteur), boîte (composant), cylindre (base de données).</td></tr>
+  <tr><td><code>A -&gt; B : message</code></td><td>Message <strong>synchrone</strong> (flèche pleine) de A vers B.</td></tr>
+  <tr><td><code>A --&gt; B : reponse</code></td><td>Message de <strong>retour</strong> (flèche pointillée).</td></tr>
+  <tr><td><code>activate</code> / <code>deactivate</code></td>
+      <td>Affiche la <strong>barre d'activité</strong> : la période où le participant « travaille ».</td></tr>
+  <tr><td><code>opt … end</code></td><td>Bloc <strong>optionnel</strong> (exécuté sous condition).</td></tr>
+  <tr><td><code>alt … else … end</code> · <code>loop … end</code></td>
+      <td>Alternatives (si/sinon) · répétitions (boucles).</td></tr>
+</table>
+
+<div class="fig">
+  <img src="__IMG_SEQ__" alt="Diagramme de séquence">
+  <div class="cap">sequence-generer-mensurations.png — le scénario « générer puis envoyer les mensurations ».</div>
+</div>
+<p>Code (extrait du fichier) :</p>
+<pre><code>@startuml sequence-generer-mensurations
+title Sequence — Generer et envoyer les mensurations
+
+actor Client
+participant "Interface\n(Application)" as UI
+participant "Service\nMensurations"   as Service
+database "Base de\ndonnees"           as DB
+actor Tailleur
+
+Client -&gt; UI : televerse photo de face
+Client -&gt; UI : saisit sa taille
+Client -&gt; UI : demande la generation
+activate UI
+UI -&gt; Service : generer(photos, taille)
+activate Service
+Service -&gt; DB : enregistrer(mensurations)
+DB --&gt; Service : confirmation
+Service --&gt; UI : mensurations
+deactivate Service
+UI --&gt; Client : affiche les mensurations
+deactivate UI
+
+opt Le client telecharge le PDF
+  Client -&gt; UI : telecharger le PDF
+  UI --&gt; Client : fichier PDF
+end
+
+Client -&gt; UI : envoyer au tailleur
+UI -&gt; Tailleur : notifie les nouvelles mensurations
+@enduml</code></pre>
+
+<div class="pagebreak"></div>
+
+<!-- 4.3 OBJETS -->
+<h3>4.3 Diagramme d'objets</h3>
+<p>Il montre une <strong>« photo » du système à un instant donné</strong> : des
+<strong>instances</strong> concrètes (un client précis, ses photos, ses mensurations) avec leurs
+valeurs réelles. C'est l'illustration concrète d'un diagramme de classes.</p>
+
+<table>
+  <tr><th>Code PlantUML</th><th>Signification</th></tr>
+  <tr><td><code>object "nom : Classe" as alias</code></td>
+      <td>Une <strong>instance</strong> (objet) d'une classe.</td></tr>
+  <tr><td><code>alias : attribut = valeur</code></td>
+      <td>Un <strong>attribut</strong> de l'objet avec sa valeur. (Ou entre accolades <code>{ … }</code>.)</td></tr>
+  <tr><td><code>a --&gt; b : rôle</code></td>
+      <td><strong>Lien</strong> entre deux instances (avec un libellé décrivant la relation).</td></tr>
+</table>
+
+<div class="fig">
+  <img src="__IMG_OBJ__" alt="Diagramme d'objets">
+  <div class="cap">objets-mensurations.png — un dossier client concret.</div>
+</div>
+<p>Code complet :</p>
+<pre><code>@startuml objets-mensurations
+!pragma layout smetana
+title Diagramme d'objets — Exemple d'un dossier client
+
+object "awa : Client" as awa {
+  nom = "Awa Diop"
+  email = "awa@mail.com"
+  taille = 170
+}
+object "photoFace : Photo" as pf {
+  type = "face"
+  fichier = "awa_face.jpg"
+}
+object "photoProfil : Photo" as pp {
+  type = "profil"
+  fichier = "awa_profil.jpg"
+}
+object "mens1 : Mensuration" as mens {
+  tourPoitrine = 92
+  tourTaille = 74
+  tourHanches = 98
+  date = "2026-06-16"
+}
+object "modou : Tailleur" as modou {
+  nom = "Modou Fall"
+  atelier = "Atelier Sandaga"
+}
+
+awa --&gt; pf   : photoDeFace
+awa --&gt; pp   : photoDeProfil
+awa --&gt; mens : possede
+mens --&gt; modou : envoyee a
+@enduml</code></pre>
+
+<!-- ============ 5. MODIFIER ============ -->
+<h2>5. Modifier un diagramme et le régénérer</h2>
+<ol>
+  <li>Ouvre le fichier <code>.puml</code> voulu (dans VS Code ou un simple éditeur de texte).</li>
+  <li>Ajoute / modifie une ligne — par exemple un nouveau <code>usecase "…"</code> et son association.</li>
+  <li>Relance la commande de génération (section 3). L'image se met à jour.</li>
+</ol>
+<div class="note">Le texte <code>.puml</code> est <strong>la source de vérité</strong>. On ne
+retouche jamais le PNG à la main : on modifie le texte et on régénère.</div>
+
+<!-- ============ 6. RESSOURCES ============ -->
+<h2>6. Pour aller plus loin</h2>
+<ul>
+  <li>Démarrage rapide : <strong>plantuml.com/starting</strong></li>
+  <li>Cas d'utilisation : <strong>plantuml.com/use-case-diagram</strong></li>
+  <li>Séquence : <strong>plantuml.com/sequence-diagram</strong></li>
+  <li>Objets : <strong>plantuml.com/object-diagram</strong></li>
+  <li>Téléchargement : <strong>plantuml.com/download</strong></li>
+</ul>
+
+</body>
+</html>

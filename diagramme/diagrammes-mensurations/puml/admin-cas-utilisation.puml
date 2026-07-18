@@ -1,0 +1,29 @@
+@startuml admin-cas-utilisation
+' Cas d'utilisation de l'acteur ADMINISTRATEUR
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecaseBackgroundColor #EAF2FF
+skinparam usecaseBorderColor #2C6FBB
+skinparam usecaseFontColor #103A66
+skinparam actorBackgroundColor #FFF3CD
+skinparam actorBorderColor #B8860B
+
+title Cas d'utilisation — Administrateur
+
+actor "Administrateur" as admin
+
+rectangle "Application de Mensurations" {
+  usecase "Gerer les clients"     as UC_gclients
+  usecase "Gerer les tailleurs"   as UC_gtailleurs
+  usecase "Consulter les donnees" as UC_donnees
+  usecase "Superviser le systeme" as UC_superviser
+}
+
+admin --> UC_gclients
+admin --> UC_gtailleurs
+admin --> UC_donnees
+admin --> UC_superviser
+@enduml

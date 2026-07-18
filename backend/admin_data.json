@@ -1,0 +1,41 @@
+{
+  "users": [
+    {
+      "id": "admin",
+      "firstName": "Super",
+      "lastName": "Admin",
+      "phone": "770000000",
+      "password": "admin123",
+      "role": "admin",
+      "createdAt": "2026-07-18T12:31:27.984580+00:00"
+    },
+    {
+      "id": "ecc0787c-767b-45b5-b873-d113be0d9476",
+      "firstName": "mareme",
+      "lastName": "ousmane",
+      "phone": "770549253",
+      "password": "1234",
+      "role": "client",
+      "createdAt": "2026-07-18T12:44:38.770905+00:00"
+    },
+    {
+      "id": "ca02cc9d-b72b-4cb4-ac38-4b1c1cbb83a0",
+      "firstName": "ousmane",
+      "lastName": "toure",
+      "phone": "777777777",
+      "password": "1234",
+      "role": "client",
+      "createdAt": "2026-07-18T13:11:18.843937+00:00"
+    },
+    {
+      "id": "d9cb9f13-5309-4a29-b1b5-7c7c8c3c9c94",
+      "firstName": "fallou",
+      "lastName": "diop",
+      "phone": "777777778",
+      "password": "1234",
+      "role": "tailleur",
+      "createdAt": "2026-07-18T13:12:30.141443+00:00"
+    }
+  ],
+  "measurements": []
+}

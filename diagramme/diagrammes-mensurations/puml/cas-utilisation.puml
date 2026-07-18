@@ -1,0 +1,83 @@
+@startuml cas-utilisation-mensurations
+' ===========================================================================
+'  Diagramme de cas d'utilisation
+'  Application de prise de mensurations a partir de photos
+' ===========================================================================
+' Moteur de rendu interne : pas besoin d'installer Graphviz (dot)
+!pragma layout smetana
+
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor #EAF2FF
+  BorderColor #2C6FBB
+  FontColor #103A66
+}
+skinparam actor {
+  BackgroundColor #FFF3CD
+  BorderColor #B8860B
+}
+
+title Diagramme de cas d'utilisation — Application de prise de mensurations
+
+' ----------------------------- ACTEURS ------------------------------------
+actor "Client" as client
+actor "Tailleur" as tailleur
+actor "Administrateur" as admin
+
+' ------------------------- FRONTIERE DU SYSTEME ---------------------------
+rectangle "Application de Mensurations" {
+
+  ' --- Cas d'utilisation du Client ---
+  usecase "Televerser photo de face"            as UC_face
+  usecase "Televerser photo de profil"          as UC_profil
+  usecase "Saisir sa taille"                     as UC_taille
+  usecase "Generer les mensurations"             as UC_generer
+  usecase "Consulter les mensurations"           as UC_consulter
+  usecase "Telecharger le PDF"                   as UC_pdf
+  usecase "Envoyer les mensurations au tailleur" as UC_envoyer
+
+  ' --- Cas d'utilisation du Tailleur ---
+  usecase "Consulter l'historique des clients"   as UC_historique
+
+  ' --- Cas d'utilisation de l'Administrateur ---
+  usecase "Gerer les clients"                    as UC_gclients
+  usecase "Gerer les tailleurs"                  as UC_gtailleurs
+  usecase "Consulter les donnees"                as UC_donnees
+  usecase "Superviser le systeme"                as UC_superviser
+}
+
+' ------------------------- ASSOCIATIONS (acteur -> cas) -------------------
+' Client
+client --> UC_face
+client --> UC_profil
+client --> UC_taille
+client --> UC_generer
+client --> UC_consulter
+client --> UC_pdf
+client --> UC_envoyer
+
+' Tailleur
+tailleur --> UC_consulter
+tailleur --> UC_pdf
+tailleur --> UC_historique
+
+' Administrateur
+admin --> UC_gclients
+admin --> UC_gtailleurs
+admin --> UC_donnees
+admin --> UC_superviser
+
+' ----------------- RELATIONS <<include>> (etape obligatoire) --------------
+' Generer les mensurations necessite TOUJOURS les 2 photos et la taille
+UC_generer ..> UC_face   : <<include>>
+UC_generer ..> UC_profil : <<include>>
+UC_generer ..> UC_taille : <<include>>
+
+' ----------------- RELATION <<extend>> (comportement optionnel) -----------
+' Telecharger le PDF est une extension facultative de la consultation
+UC_pdf ..> UC_consulter : <<extend>>
+
+@enduml

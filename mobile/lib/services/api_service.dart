@@ -33,6 +33,42 @@ class ApiService {
     'jambe': 'Longueur de jambe',
   };
 
+  static Future<Map<String, dynamic>> registerUser({
+    required String firstName,
+    required String lastName,
+    required String phone,
+    required String password,
+    required String role,
+  }) async {
+    late http.Response response;
+    try {
+      response = await http
+          .post(
+            Uri.parse('$baseUrl/auth/register'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'firstName': firstName,
+              'lastName': lastName,
+              'phone': phone,
+              'password': password,
+              'role': role,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+    } catch (_) {
+      throw ApiException(
+          'Serveur injoignable. Verifiez que le backend Marem est lance '
+          '(python backend/api.py) et accessible sur $baseUrl.');
+    }
+
+    final body = jsonDecode(utf8.decode(response.bodyBytes));
+    if (response.statusCode != 201) {
+      throw ApiException(body['error'] ?? 'Erreur lors de l\'inscription.');
+    }
+
+    return body['user'] as Map<String, dynamic>;
+  }
+
   /// Envoie les 2 photos + la taille au backend et retourne les
   /// mensurations calculees par le moteur reel (MediaPipe).
   /// Les photos sont transmises en bytes (compatible web, ou il

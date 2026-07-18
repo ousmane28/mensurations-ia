@@ -1,0 +1,43 @@
+@startuml client-cas-utilisation
+' Cas d'utilisation de l'acteur CLIENT
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecaseBackgroundColor #EAF2FF
+skinparam usecaseBorderColor #2C6FBB
+skinparam usecaseFontColor #103A66
+skinparam actorBackgroundColor #FFF3CD
+skinparam actorBorderColor #B8860B
+
+title Cas d'utilisation — Client
+
+actor "Client" as client
+
+rectangle "Application de Mensurations" {
+  usecase "Televerser photo de face"            as UC_face
+  usecase "Televerser photo de profil"          as UC_profil
+  usecase "Saisir sa taille"                     as UC_taille
+  usecase "Generer les mensurations"             as UC_generer
+  usecase "Consulter les mensurations"           as UC_consulter
+  usecase "Telecharger le PDF"                   as UC_pdf
+  usecase "Envoyer les mensurations au tailleur" as UC_envoyer
+}
+
+client --> UC_face
+client --> UC_profil
+client --> UC_taille
+client --> UC_generer
+client --> UC_consulter
+client --> UC_pdf
+client --> UC_envoyer
+
+' Generer les mensurations necessite TOUJOURS les 2 photos et la taille
+UC_generer ..> UC_face   : <<include>>
+UC_generer ..> UC_profil : <<include>>
+UC_generer ..> UC_taille : <<include>>
+
+' Telecharger le PDF est une extension optionnelle de la consultation
+UC_pdf ..> UC_consulter : <<extend>>
+@enduml

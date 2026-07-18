@@ -1,0 +1,44 @@
+@startuml objets-mensurations
+' Diagramme d'OBJETS : une "photo" du systeme a un instant donne
+'   (des instances concretes, avec leurs valeurs)
+!pragma layout smetana
+skinparam shadowing false
+skinparam objectBackgroundColor #EAF2FF
+skinparam objectBorderColor #2C6FBB
+
+title Diagramme d'objets — Exemple d'un dossier client
+
+object "awa : Client" as awa {
+  nom = "Awa Diop"
+  email = "awa@mail.com"
+  taille = 170
+}
+
+object "photoFace : Photo" as pf {
+  type = "face"
+  fichier = "awa_face.jpg"
+}
+
+object "photoProfil : Photo" as pp {
+  type = "profil"
+  fichier = "awa_profil.jpg"
+}
+
+object "mens1 : Mensuration" as mens {
+  tourPoitrine = 92
+  tourTaille = 74
+  tourHanches = 98
+  date = "2026-06-16"
+}
+
+object "modou : Tailleur" as modou {
+  nom = "Modou Fall"
+  atelier = "Atelier Sandaga"
+}
+
+' Liens entre instances
+awa --> pf   : photoDeFace
+awa --> pp   : photoDeProfil
+awa --> mens : possede
+mens --> modou : envoyee a
+@enduml

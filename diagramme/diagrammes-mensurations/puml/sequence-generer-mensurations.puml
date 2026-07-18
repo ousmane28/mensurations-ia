@@ -1,0 +1,50 @@
+@startuml sequence-generer-mensurations
+' Diagramme de SEQUENCE : generer puis envoyer les mensurations
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam participantBackgroundColor #EAF2FF
+skinparam participantBorderColor #2C6FBB
+skinparam actorBackgroundColor #FFF3CD
+skinparam actorBorderColor #B8860B
+
+title Sequence — Generer et envoyer les mensurations
+
+actor Client
+participant "Interface\n(Application)" as UI
+participant "Service\nMensurations"   as Service
+database "Base de\ndonnees"           as DB
+actor Tailleur
+
+Client -> UI : televerse photo de face
+Client -> UI : televerse photo de profil
+Client -> UI : saisit sa taille
+Client -> UI : demande la generation
+
+activate UI
+UI -> Service : generer(photos, taille)
+activate Service
+
+Service -> Service : analyse des images\n+ calcul des mesures
+Service -> DB : enregistrer(mensurations)
+activate DB
+DB --> Service : confirmation
+deactivate DB
+
+Service --> UI : mensurations
+deactivate Service
+UI --> Client : affiche les mensurations
+deactivate UI
+
+' Telechargement optionnel
+opt Le client telecharge le PDF
+  Client -> UI : telecharger le PDF
+  UI --> Client : fichier PDF
+end
+
+' Envoi au tailleur
+Client -> UI : envoyer au tailleur
+activate UI
+UI -> Tailleur : notifie les nouvelles mensurations
+UI --> Client : confirmation d'envoi
+deactivate UI
+@enduml

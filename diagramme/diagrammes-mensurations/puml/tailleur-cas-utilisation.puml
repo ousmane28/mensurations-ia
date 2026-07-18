@@ -1,0 +1,30 @@
+@startuml tailleur-cas-utilisation
+' Cas d'utilisation de l'acteur TAILLEUR
+!pragma layout smetana
+top to bottom direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam actorStyle awesome
+skinparam usecaseBackgroundColor #EAF2FF
+skinparam usecaseBorderColor #2C6FBB
+skinparam usecaseFontColor #103A66
+skinparam actorBackgroundColor #FFF3CD
+skinparam actorBorderColor #B8860B
+
+title Cas d'utilisation — Tailleur
+
+actor "Tailleur" as tailleur
+
+rectangle "Application de Mensurations" {
+  usecase "Consulter les mensurations"         as UC_consulter
+  usecase "Telecharger le PDF"                 as UC_pdf
+  usecase "Consulter l'historique des clients" as UC_historique
+}
+
+tailleur --> UC_consulter
+tailleur --> UC_pdf
+tailleur --> UC_historique
+
+' Telecharger le PDF est une extension optionnelle de la consultation
+UC_pdf ..> UC_consulter : <<extend>>
+@enduml

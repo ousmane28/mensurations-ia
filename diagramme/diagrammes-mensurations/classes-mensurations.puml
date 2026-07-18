@@ -1,0 +1,65 @@
+@startuml classes-mensurations
+' Diagramme de CLASSES
+' Application de prise de mensurations a partir de photos
+!pragma layout smetana
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #EAF2FF
+skinparam classBorderColor #2C6FBB
+skinparam classFontColor #103A66
+
+title Diagramme de classes — Application de prise de mensurations
+
+' ----------------------- CLASSE MERE (abstraite) -----------------------
+abstract class Utilisateur {
+  - id : int
+  - nom : String
+  - prenom : String
+  - email : String
+  - mot_de_passe : String
+}
+
+' --------------------------- CLASSES FILLES ----------------------------
+class Client {
+  - telephone : String
+  - taille_cm : int
+}
+
+class Tailleur {
+  - atelier : String
+  - specialite : String
+  - telephone : String
+}
+
+class Administrateur {
+  - niveau_acces : String
+}
+
+' ----------------------------- AUTRE CLASSE ----------------------------
+class Mensuration {
+  - id : int
+  - epaules : double
+  - poitrine : double
+  - taille : double
+  - ventre : double
+  - hanches : double
+}
+
+' ----------------- HERITAGE (generalisation, triangle creux) -----------
+Client         --|> Utilisateur
+Tailleur       --|> Utilisateur
+Administrateur --|> Utilisateur
+
+' --------------------------- ASSOCIATIONS ------------------------------
+' Un client possede de 0 a plusieurs mensurations ; une mensuration
+' appartient a exactement 1 client.
+Client "1" --> "0..*" Mensuration : possede >
+
+' Un tailleur gere plusieurs clients et un client peut avoir plusieurs tailleurs
+Tailleur "*" -- "*" Client : gere
+
+' L'administrateur gere les clients et les tailleurs
+Administrateur "1" --> "0..*" Client   : gere >
+Administrateur "1" --> "0..*" Tailleur : gere >
+
+@enduml
